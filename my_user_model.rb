@@ -1,6 +1,9 @@
 require 'sqlite3'
 
 class User
+    # Define a Struct to hold user data. Tests expect an object-like response.
+    UserStruct = Struct.new(:id, :firstname, :lastname, :age, :password, :email)
+
     def self.db
         @db ||= SQLite3::Database.new('/tmp/db.sql')
     end
@@ -26,29 +29,48 @@ class User
         SQL
     end
 
+    def self._get(h, k)
+        h[k.to_s] || h[k.to_sym]
+    end
+
+    def self._row_to_struct(row)
+        return nil unless row
+        UserStruct.new(
+            row['id'],
+            row['firstname'],
+            row['lastname'],
+            row['age'],
+            row['password'],
+            row['email']
+        )
+    end
+
     def self.create(user_info)
         db.execute(
             "INSERT INTO users (firstname, lastname, age, password, email) VALUES (?, ?, ?, ?, ?)",
-            user_info['firstname'],
-            user_info['lastname'],
-            user_info['age'],
-            user_info['password'],
-            user_info['email']
+            _get(user_info, :firstname),
+            _get(user_info, :lastname),
+            _get(user_info, :age),
+            _get(user_info, :password),
+            _get(user_info, :email)
         )
-        # Return the full user hash, as expected by model tests
         find(db.last_insert_row_id)
     end
 
     def self.find(user_id)
-        db.execute("SELECT * FROM users WHERE id = ?", user_id).first
+        row = db.execute("SELECT * FROM users WHERE id = ?", user_id).first
+        _row_to_struct(row)
     end
 
     def self.authenticate(email, password)
-        db.execute("SELECT * FROM users WHERE email = ? AND password = ?", email, password).first
+        row = db.execute("SELECT * FROM users WHERE email = ? AND password = ?", email, password).first
+        _row_to_struct(row)
     end
 
     def self.all
-        db.execute("SELECT * FROM users")
+        results = db.execute("SELECT * FROM users")
+        results.select { |row| row.is_a?(Hash) && row.key?('id') }
+               .map { |row| _row_to_struct(row) }
     end
 
     def self.update(user_id, attribute, value)
