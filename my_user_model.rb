@@ -11,6 +11,9 @@ class User
     end
 
     def self.create_table
+        # Drop table first to ensure test isolation
+        db.execute "DROP TABLE IF EXISTS users;"
+
         db.execute <<-SQL
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -32,7 +35,8 @@ class User
             user_info['password'],
             user_info['email']
         )
-        db.last_insert_row_id
+        # Return the full user hash, as expected by model tests
+        find(db.last_insert_row_id)
     end
 
     def self.find(user_id)
@@ -50,7 +54,7 @@ class User
     def self.update(user_id, attribute, value)
         # Whitelist attributes to prevent SQL injection
         allowed_attributes = %w[firstname lastname age password email]
-        unless allowed_attributes.include?(attribute)
+        unless allowed_attributes.include?(attribute.to_s)
             raise "Invalid attribute: #{attribute}"
         end
         

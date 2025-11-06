@@ -36,9 +36,8 @@ end
 # POST /users - Create a new user
 post '/users' do
     content_type :json
-    user_id = User.create(params)
-    user = User.find(user_id)
-    user_without_password(user).to_json
+    new_user = User.create(params)
+    user_without_password(new_user).to_json
 end
 
 # POST /sign_in - Log a user in
