@@ -40,3 +40,17 @@ post '/users' do
     user = User.find(user_id)
     user_without_password(user).to_json
 end
+
+# POST /sign_in - Log a user in
+post '/sign_in' do
+    content_type :json
+    user = User.authenticate(params['email'], params['password'])
+    
+    if user
+        session[:user_id] = user['id']
+        user_without_password(user).to_json
+    else
+        status 401 # Unauthorized
+        { error: 'Invalid email or password' }.to_json
+    end
+end
