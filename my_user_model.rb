@@ -62,3 +62,8 @@ class User
         db.execute("DELETE FROM users WHERE id = ?", user_id)
     end
 end
+
+# --- Initialize Database ---
+# This line will run when the file is loaded,
+# ensuring the table exists for both the app and RSpec tests.
+User.init_db
