@@ -75,3 +75,15 @@ put '/users' do
     user = User.update(user_id, 'password', params['password'])
     user_without_password(user).to_json
 end
+
+# DELETE /sign_out - Log the current user out
+delete '/sign_out' do
+    # Require login
+    unless session[:user_id]
+        status 401 # Unauthorized
+        return
+    end
+    
+    session.clear
+    status 204 # No Content
+end
