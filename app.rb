@@ -87,3 +87,18 @@ delete '/sign_out' do
     session.clear
     status 204 # No Content
 end
+
+# DELETE /users - Delete the current user's account
+delete '/users' do
+    # Require login
+    unless session[:user_id]
+        status 401 # Unauthorized
+        return
+    end
+    
+    user_id = session[:user_id]
+    session.clear
+    User.destroy(user_id)
+    
+    status 204 # No Content
+end
