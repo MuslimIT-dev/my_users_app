@@ -53,4 +53,8 @@ class User
         db.execute("UPDATE users SET #{attribute} = ? WHERE id = ?", value, user_id)
         find(user_id)
     end
+
+    def self.destroy(user_id)
+        db.execute("DELETE FROM users WHERE id = ?", user_id)
+    end
 end
