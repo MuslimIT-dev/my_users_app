@@ -42,4 +42,15 @@ class User
     def self.all
         db.execute("SELECT * FROM users")
     end
+
+    def self.update(user_id, attribute, value)
+        # Whitelist attributes to prevent SQL injection
+        allowed_attributes = %w[firstname lastname age password email]
+        unless allowed_attributes.include?(attribute)
+            raise "Invalid attribute: #{attribute}"
+        end
+        
+        db.execute("UPDATE users SET #{attribute} = ? WHERE id = ?", value, user_id)
+        find(user_id)
+    end
 end
