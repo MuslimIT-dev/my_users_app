@@ -32,3 +32,11 @@ get '/users' do
     users = User.all.map { |user| user_without_password(user) }
     users.to_json
 end
+
+# POST /users - Create a new user
+post '/users' do
+    content_type :json
+    user_id = User.create(params)
+    user = User.find(user_id)
+    user_without_password(user).to_json
+end
