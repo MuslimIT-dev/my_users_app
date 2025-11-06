@@ -23,3 +23,12 @@ User.init_db
 def user_without_password(user)
     user.tap { |u| u.delete('password') }
 end
+
+# --- JSON API Routes (Part II) ---
+
+# GET /users - Return all users
+get '/users' do
+    content_type :json
+    users = User.all.map { |user| user_without_password(user) }
+    users.to_json
+end
