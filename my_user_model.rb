@@ -38,4 +38,8 @@ class User
     def self.find(user_id)
         db.execute("SELECT * FROM users WHERE id = ?", user_id).first
     end
+
+    def self.all
+        db.execute("SELECT * FROM users")
+    end
 end
