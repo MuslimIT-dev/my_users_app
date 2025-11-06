@@ -54,3 +54,24 @@ post '/sign_in' do
         { error: 'Invalid email or password' }.to_json
     end
 end
+
+# PUT /users - Update current user's password
+put '/users' do
+    content_type :json
+    
+    # Require login
+    unless session[:user_id]
+        status 401 # Unauthorized
+        return { error: 'You must be logged in' }.to_json
+    end
+    
+    # Check for new password
+    unless params['password']
+        status 400 # Bad Request
+        return { error: 'New password is required' }.to_json
+    end
+    
+    user_id = session[:user_id]
+    user = User.update(user_id, 'password', params['password'])
+    user_without_password(user).to_json
+end
