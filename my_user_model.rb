@@ -39,6 +39,10 @@ class User
         db.execute("SELECT * FROM users WHERE id = ?", user_id).first
     end
 
+    def self.authenticate(email, password)
+        db.execute("SELECT * FROM users WHERE email = ? AND password = ?", email, password).first
+    end
+
     def self.all
         db.execute("SELECT * FROM users")
     end
