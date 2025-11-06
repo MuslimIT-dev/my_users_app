@@ -102,3 +102,15 @@ delete '/users' do
     
     status 204 # No Content
 end
+
+# --- HTML View Route (Part III) ---
+
+# GET / - Render the HTML index page
+get '/' do
+    # This route responds with HTML
+    @users = User.all
+    
+    # Read the .html file and render it through ERB
+    template = File.read(File.join(settings.views, 'index.html'))
+    erb template
+end
