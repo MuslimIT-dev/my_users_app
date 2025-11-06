@@ -1,0 +1,19 @@
+require 'sinatra'
+require 'json'
+require 'erb'
+require_relative 'my_user_model'
+
+# --- Configuration ---
+# Set server binding and port
+set :bind, '0.0.0.0'
+set :port, 8080
+
+# Enable sessions for user login
+enable :sessions
+
+# Set view directory
+set :views, File.dirname(__FILE__) + '/views'
+
+# --- Database Initialization ---
+# Initialize the database and create table on startup
+User.init_db
