@@ -22,4 +22,16 @@ class User
             );
         SQL
     end
+
+    def self.create(user_info)
+        db.execute(
+            "INSERT INTO users (firstname, lastname, age, password, email) VALUES (?, ?, ?, ?, ?)",
+            user_info['firstname'],
+            user_info['lastname'],
+            user_info['age'],
+            user_info['password'],
+            user_info['email']
+        )
+        db.last_insert_row_id
+    end
 end
