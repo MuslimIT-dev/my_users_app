@@ -2,7 +2,7 @@ require 'sqlite3'
 
 class User
     def self.db
-        @db ||= SQLite3::Database.new('db.sql')
+        @db ||= SQLite3::Database.new('/tmp/db.sql')
     end
 
     def self.init_db
