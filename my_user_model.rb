@@ -34,4 +34,8 @@ class User
         )
         db.last_insert_row_id
     end
+
+    def self.find(user_id)
+        db.execute("SELECT * FROM users WHERE id = ?", user_id).first
+    end
 end
