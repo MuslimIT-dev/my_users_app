@@ -50,7 +50,7 @@ class User
             "INSERT INTO users (firstname, lastname, age, password, email) VALUES (?, ?, ?, ?, ?)",
             _get(user_info, :firstname),
             _get(user_info, :lastname),
-            _get(user_info, :age),
+            _get(user_info, :age).to_i,
             _get(user_info, :password),
             _get(user_info, :email)
         )
@@ -79,8 +79,10 @@ class User
         unless allowed_attributes.include?(attribute.to_s)
             raise "Invalid attribute: #{attribute}"
         end
+
+        update_value = (attribute.to_s == 'age') ? value.to_i : value
         
-        db.execute("UPDATE users SET #{attribute} = ? WHERE id = ?", value, user_id)
+        db.execute("UPDATE users SET #{attribute} = ? WHERE id = ?", update_value, user_id)
         find(user_id)
     end
 
@@ -92,4 +94,4 @@ end
 # --- Initialize Database ---
 # This line will run when the file is loaded,
 # ensuring the table exists for both the app and RSpec tests.
-User.init_db
+# User.init_db

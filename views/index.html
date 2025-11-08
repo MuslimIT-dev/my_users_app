@@ -35,10 +35,10 @@
             <% if @users && !@users.empty? %>
                 <% @users.each do |user| %>
                     <tr>
-                        <td><%= user['firstname'] %></td>
-                        <td><%= user['lastname'] %></td>
-                        <td><%= user['age'] %></td>
-                        <td><%= user['email'] %></td>
+                        <td><%= user.firstname %></td>
+                        <td><%= user.lastname %></td>
+                        <td><%= user.age %></td>
+                        <td><%= user.email %></td>
                     </tr>
                 <% end %>
             <% else %>

@@ -11,13 +11,17 @@ set :port, 8080
 # Enable sessions for user login
 enable :sessions
 
+configure do
+    User.init_db
+end
+
 # Set view directory
 set :views, File.dirname(__FILE__) + '/views'
 
 # --- Helper Methods ---
 # Helper to strip password from a user hash
 def user_without_password(user)
-    user.to_h.tap { |u| u.delete('password') }
+    user.to_h.tap { |u| u.delete(:password) }
 end
 
 # --- JSON API Routes (Part II) ---
@@ -31,7 +35,7 @@ end
 
 # POST /users - Create a new user
 post '/users' do
-    content_type :json
+    content_type :text
     new_user = User.create(params)
     user_without_password(new_user).to_json
 end
@@ -42,7 +46,7 @@ post '/sign_in' do
     user = User.authenticate(params['email'], params['password'])
     
     if user
-        session[:user_id] = user['id']
+        session[:user_id] = user.id
         user_without_password(user).to_json
     else
         status 401 # Unauthorized
@@ -52,7 +56,7 @@ end
 
 # PUT /users - Update current user's password
 put '/users' do
-    content_type :json
+    content_type :text
     
     # Require login
     unless session[:user_id]
