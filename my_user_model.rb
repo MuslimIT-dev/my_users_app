@@ -5,7 +5,11 @@ class User
     UserStruct = Struct.new(:id, :firstname, :lastname, :age, :password, :email)
 
     def self.db
-        @db ||= SQLite3::Database.new('/tmp/db.sql')
+        @db ||= begin
+            db = SQLite3::Database.new("/tmp/db.sql")
+            db.results_as_hash = true
+            db
+        end
     end
 
     def self.init_db
