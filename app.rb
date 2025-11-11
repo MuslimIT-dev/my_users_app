@@ -21,14 +21,33 @@ set :views, File.dirname(__FILE__) + '/views'
 # --- Helper Methods ---
 # Helper to strip password from a user hash
 def user_without_password(user)
-    user.to_h.tap { |u| u.delete(:password) }
+    hash = user.to_h
+    hash.delete('password')
+    hash.delete(:password)
+    hash
 end
 
-# --- JSON API Routes (Part II) ---
+# Helper to get body params (handles form-encoded and JSON)
+def body_params
+    request.body.rewind
+    body = request.body.read
+  
+    if body.empty?
+        {}
+    elsif request.content_type&.include?('application/json')
+        JSON.parse(body)
+    else
+        # Parse form-encoded data manually
+        URI.decode_www_form(body).to_h
+    end
+    rescue => e
+        puts "Error parsing body: #{e.message}"
+        {}
+end
 
 # GET /users - Return all users
 get '/users' do
-    content_type :json
+    content_type :text
     users = User.all.map { |user| user_without_password(user) }
     users.to_json
 end
@@ -36,15 +55,17 @@ end
 # POST /users - Create a new user
 post '/users' do
     content_type :text
-    new_user = User.create(params)
+    user_params = body_params
+    new_user = User.create(user_params)
     user_without_password(new_user).to_json
 end
 
 # POST /sign_in - Log a user in
 post '/sign_in' do
-    content_type :json
-    user = User.authenticate(params['email'], params['password'])
-    
+    content_type :text
+    user_params = body_params
+    user = User.authenticate(user_params['email'], user_params['password'])
+  
     if user
         session[:user_id] = user.id
         user_without_password(user).to_json
@@ -57,21 +78,23 @@ end
 # PUT /users - Update current user's password
 put '/users' do
     content_type :text
-    
+
     # Require login
     unless session[:user_id]
         status 401 # Unauthorized
         return { error: 'You must be logged in' }.to_json
     end
-    
+
+    user_params = body_params
+  
     # Check for new password
-    unless params['password']
+    unless user_params['password']
         status 400 # Bad Request
         return { error: 'New password is required' }.to_json
     end
-    
+  
     user_id = session[:user_id]
-    user = User.update(user_id, 'password', params['password'])
+    user = User.update(user_id, 'password', user_params['password'])
     user_without_password(user).to_json
 end
 
@@ -98,7 +121,7 @@ delete '/users' do
     user_id = session[:user_id]
     session.clear
     User.destroy(user_id)
-    
+
     status 204 # No Content
 end
 
@@ -108,8 +131,5 @@ end
 get '/' do
     # This route responds with HTML
     @users = User.all
-    
-    # Read the .html file and render it through ERB
-    template = File.read(File.join(settings.views, 'index.html'))
-    erb template
+    erb :index
 end

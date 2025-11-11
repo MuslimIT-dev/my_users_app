@@ -1,101 +1,139 @@
-require 'sqlite3'
+require "sqlite3"
 
-class User
-    # Define a Struct to hold user data. Tests expect an object-like response.
-    UserStruct = Struct.new(:id, :firstname, :lastname, :age, :password, :email)
+$db_filename = "db.sql"
+$tablename = "users"
 
-    def self.db
-        @db ||= begin
-            db = SQLite3::Database.new("/tmp/db.sql")
-            db.results_as_hash = true
-            db
+class ConnectionSqLite
+    def initialize
+        @db = nil
+    end
+
+    def get_connection
+        if @db == nil
+            @db = SQLite3::Database.new($db_filename)
+            createdb
         end
-    end
+        @db
+    end 
 
-    def self.init_db
-        db.results_as_hash = true
-        create_table
-    end
-
-    def self.create_table
-        # Drop table first to ensure test isolation
-        db.execute "DROP TABLE IF EXISTS users;"
-
-        db.execute <<-SQL
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                firstname VARCHAR(255),
-                lastname VARCHAR(255),
-                age INTEGER,
-                password VARCHAR(255),
-                email VARCHAR(255)
+    def createdb
+        self.get_connection().execute <<-SQL
+            CREATE TABLE IF NOT EXISTS #{$tablename} (
+                id INTEGER PRIMARY KEY,
+                firstname varchar(30),
+                lastname varchar(30),
+                age int,
+                password varchar(30),
+                email varchar(30)
             );
         SQL
     end
 
-    def self._get(h, k)
-        h[k.to_s] || h[k.to_sym]
-    end
-
-    def self._row_to_struct(row)
-        return nil unless row
-        UserStruct.new(
-            row['id'],
-            row['firstname'],
-            row['lastname'],
-            row['age'],
-            row['password'],
-            row['email']
-        )
-    end
-
-    def self.create(user_info)
-        db.execute(
-            "INSERT INTO users (firstname, lastname, age, password, email) VALUES (?, ?, ?, ?, ?)",
-            _get(user_info, :firstname),
-            _get(user_info, :lastname),
-            _get(user_info, :age).to_i,
-            _get(user_info, :password),
-            _get(user_info, :email)
-        )
-        find(db.last_insert_row_id)
-    end
-
-    def self.find(user_id)
-        row = db.execute("SELECT * FROM users WHERE id = ?", user_id).first
-        _row_to_struct(row)
-    end
-
-    def self.authenticate(email, password)
-        row = db.execute("SELECT * FROM users WHERE email = ? AND password = ?", email, password).first
-        _row_to_struct(row)
-    end
-
-    def self.all
-        results = db.execute("SELECT * FROM users")
-        results.select { |row| row.is_a?(Hash) && row.key?('id') }
-               .map { |row| _row_to_struct(row) }
-    end
-
-    def self.update(user_id, attribute, value)
-        # Whitelist attributes to prevent SQL injection
-        allowed_attributes = %w[firstname lastname age password email]
-        unless allowed_attributes.include?(attribute.to_s)
-            raise "Invalid attribute: #{attribute}"
-        end
-
-        update_value = (attribute.to_s == 'age') ? value.to_i : value
-        
-        db.execute("UPDATE users SET #{attribute} = ? WHERE id = ?", update_value, user_id)
-        find(user_id)
-    end
-
-    def self.destroy(user_id)
-        db.execute("DELETE FROM users WHERE id = ?", user_id)
+    def execute(query)
+        self.get_connection().execute(query)
     end
 end
 
-# --- Initialize Database ---
-# This line will run when the file is loaded,
-# ensuring the table exists for both the app and RSpec tests.
-# User.init_db
+class User
+    attr_accessor :id, :firstname, :lastname, :age, :password, :email
+
+    def initialize(array)
+        @id         = array[0]
+        @firstname  = array[1]
+        @lastname   = array[2]
+        @age        = array[3]
+        @password   = array[4]
+        @email      = array[5]
+    end
+
+    def to_h
+        {id: @id, firstname: @firstname, lastname: @lastname, age: @age, password: @password, email: @email}
+    end
+
+    def inspect
+        %Q|<User id: #{@id}, firstname: "#{@firstname}", lastname: "#{@lastname}", age: #{@age}, password: "#{@password}", email: "#{@email}">|
+    end
+
+    def self.init_db
+        ConnectionSqLite.new.createdb
+    end
+
+    def self.create(user_info)
+        # Handle both string and symbol keys
+        firstname = user_info['firstname'] || user_info[:firstname]
+        lastname = user_info['lastname'] || user_info[:lastname]
+        age = user_info['age'] || user_info[:age]
+        password = user_info['password'] || user_info[:password]
+        email = user_info['email'] || user_info[:email]
+    
+        conn = ConnectionSqLite.new
+    
+        query = <<-REQUEST
+            INSERT INTO #{$tablename} (firstname, lastname, age, password, email) 
+            VALUES ("#{firstname}", "#{lastname}", "#{age}", "#{password}", "#{email}");    
+        REQUEST
+    
+        conn.execute(query)
+    
+        # Get the last inserted ID and return the user
+        last_id = conn.execute("SELECT last_insert_rowid()")[0][0]
+        self.find(last_id)
+    end 
+
+    def self.get(user_id)
+        query = <<-REQUEST
+            SELECT * FROM #{$tablename} WHERE id = #{user_id};
+        REQUEST
+        rows = ConnectionSqLite.new.execute(query)
+    
+        if rows.any?
+            User.new(rows[0])
+        else
+            nil
+        end
+    end
+
+    # Add alias for find method (tests use this)
+    def self.find(user_id)
+        self.get(user_id)
+    end
+
+    def self.all
+        query = <<-REQUEST
+            SELECT * FROM #{$tablename};
+        REQUEST
+        rows = ConnectionSqLite.new.execute(query)
+    
+        if rows.any?
+            rows.collect do |row|
+                User.new(row)
+            end
+        else
+            []
+        end
+    end
+
+    def self.authenticate(email, password)
+        User.all.find { |user| user.email == email && user.password == password }
+    end
+
+    def self.update(user_id, attribute, value)
+        query = <<-REQUEST
+            UPDATE #{$tablename}
+            SET #{attribute.to_s} = '#{value}'
+            WHERE id = #{user_id};
+        REQUEST
+    
+        ConnectionSqLite.new.execute(query)
+        self.get(user_id)
+    end
+
+    def self.destroy(user_id)
+        query = <<-REQUEST
+            DELETE FROM #{$tablename}
+            WHERE id = #{user_id};
+        REQUEST
+    
+        ConnectionSqLite.new.execute(query)
+    end
+end
