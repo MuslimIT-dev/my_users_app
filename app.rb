@@ -115,7 +115,7 @@ delete '/users' do
     # Require login
     unless session[:user_id]
         status 401 # Unauthorized
-        return
+        return { error: 'You must be logged in' }.to_json
     end
     
     user_id = session[:user_id]
